@@ -39,7 +39,7 @@ public class WorldGenRegionMixin {
     public void locks$lockBlock(BlockPos blockPos, BlockState state, int flags, int recursionLeft,
             CallbackInfoReturnable<Boolean> cir, ChunkAccess chunkAccess, BlockState oldState) {
 
-        WorldGenContext.CURRENT_REGION.set((WorldGenRegion) (Object) this);
+        WorldGenContext.set((WorldGenRegion) (Object) this);
 
 
         if (!state.hasBlockEntity())
