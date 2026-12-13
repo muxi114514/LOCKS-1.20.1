@@ -65,7 +65,9 @@ public abstract class LootTableContainerMixin {
         if (this.lootTable == null)
             return;
 
-        WorldGenRegion region = com.max.lock.common.util.WorldGenContext.CURRENT_REGION.get();
+        // only during worldgen, and only if this thread's region covers the chest's chunk
+        BlockPos pos = ((BlockEntity) (Object) this).getBlockPos();
+        WorldGenRegion region = com.max.lock.common.util.WorldGenContext.get(pos);
         if (region == null)
             return;
 
@@ -75,7 +77,6 @@ public abstract class LootTableContainerMixin {
         if (!LocksUtil.chance(locks$rng, rule.chance))
             return;
 
-        BlockPos pos = ((BlockEntity) (Object) this).getBlockPos();
         ChunkAccess chunk = region.getChunk(pos);
         LocksUtil.lockChunkByLootTable(region, pos, locks$rng, chunk, rule);
     }
