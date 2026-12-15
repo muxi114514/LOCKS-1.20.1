@@ -64,12 +64,15 @@ public final class LocksServerConfig {
         }
     }
 
-    /** 编译正则表达式并解析破锁规则 */
+    /** 编译正则表达式（破锁规则在首次使用或配置加载时解析） */
     public static void init() {
         compiledPatterns = lockableBlockPatterns.stream()
                 .map(Pattern::compile)
                 .toArray(Pattern[]::new);
-        reloadBreakRules();
+        // init() runs while the mod is being constructed, before any item is registered,
+        // so every tool and lock id would be "not found". The rules are parsed later instead:
+        // when the server config loads, or by getBreakRules() on first use.
+        parsedBreakRules = null;
     }
 
     /** 重新解析破锁规则列表 */
