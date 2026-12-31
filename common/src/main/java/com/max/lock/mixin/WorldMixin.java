@@ -16,7 +16,7 @@ import net.minecraft.world.level.Level;
 
 @Mixin(Level.class)
 public class WorldMixin {
-    @Inject(at = @At("HEAD"), method = "m_276867_", cancellable = true, remap = false)
+    @Inject(at = @At("HEAD"), method = "hasNeighborSignal", cancellable = true, remap = false)
     private void locks$hasNeighborSignal(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
         if (LocksUtil.locked((Level) (Object) this, pos))
             cir.setReturnValue(false);
