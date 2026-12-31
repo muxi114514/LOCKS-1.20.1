@@ -74,6 +74,9 @@ public final class LocksForgeWorldGenConfig {
                                 .comment("简单格式: \"战利品表路径=概率\"（使用全局锁列表）")
                                 .comment("Full format: \"loot_table_path=chance=lock_ids=weights\" (uses custom lock list)")
                                 .comment("完整格式: \"战利品表路径=概率=锁ID列表=权重列表\"（使用独立锁列表）")
+                                .comment("Add =max to the full format to give the lock every enchantment that fits, at its highest level: \"loot_table_path=chance=lock_ids=weights=max\"")
+                                .comment("Leave lock_ids and weights empty to use the global lock list: \"loot_table_path=chance===max\"")
+                                .comment("在完整格式末尾添加 =max，锁将获得所有适用附魔的最高等级；锁ID与权重留空则使用全局锁列表。")
                                 .comment("Supports regex. Example: \"minecraft:chests/village_weaponsmith=1.0\"")
                                 .comment("支持正则。示例: \"minecraft:chests/village_.*=0.5=locks:iron_lock,locks:steel_lock=3,2\"")
                                 .defineList("Loot Table Lock Rules",
