@@ -1,6 +1,6 @@
 modLoader = "javafml"
 loaderVersion = "${loader_version_range}"
-license = "MIT"
+license = "CC BY-NC 3.0"
 
 [[mods]]
 modId = "locks"
