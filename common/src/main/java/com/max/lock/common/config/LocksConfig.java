@@ -2,7 +2,9 @@ package com.max.lock.common.config;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.NavigableMap;
 import java.util.TreeMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -15,6 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.block.Block;
 
@@ -41,6 +44,7 @@ public final class LocksConfig {
 
     // ===== 战利品表锁定规则 =====
     // 格式: "战利品表路径=概率" 或 "战利品表路径=概率=锁列表=权重列表"
+    // Optional fifth part "=max": the lock gets every enchantment that fits, at its highest level
     // 注意：矿车箱子（如矿道）是实体，不支持加锁，仅支持方块容器
     public static List<String> lootTableLockRules = Arrays.asList(
             "minecraft:chests/village/village_weaponsmith=1.0=locks:steel_lock=1",
@@ -67,13 +71,16 @@ public final class LocksConfig {
         // 独立锁列表（null 表示使用全局列表）
         public final NavigableMap<Integer, Item> weightedLocks;
         public final int weightTotal;
+        // true ("=max"): the lock gets every enchantment that fits it, at its highest level
+        public final boolean maxEnchanted;
 
         public LootTableRule(Pattern pattern, double chance,
-                NavigableMap<Integer, Item> weightedLocks, int weightTotal) {
+                NavigableMap<Integer, Item> weightedLocks, int weightTotal, boolean maxEnchanted) {
             this.pattern = pattern;
             this.chance = chance;
             this.weightedLocks = weightedLocks;
             this.weightTotal = weightTotal;
+            this.maxEnchanted = maxEnchanted;
         }
 
         /** 是否使用独立锁列表 */
@@ -114,7 +121,8 @@ public final class LocksConfig {
                 int customTotal = 0;
 
                 // 完整格式: 路径=概率=锁列表=权重列表
-                if (parts.length >= 4) {
+                // an empty lock list ("table=chance===max") means the global list
+                if (parts.length >= 4 && !parts[2].isBlank()) {
                     String[] lockIds = parts[2].trim().split(",");
                     String[] weightStrs = parts[3].trim().split(",");
                     if (lockIds.length != weightStrs.length) {
@@ -129,7 +137,11 @@ public final class LocksConfig {
                         customLocks.put(customTotal, item);
                     }
                 }
-                rules.add(new LootTableRule(pattern, chance, customLocks, customTotal));
+                // optional fifth part: how the lock is enchanted
+                boolean maxEnchanted = parts.length >= 5 && parts[4].trim().equalsIgnoreCase("max");
+                if (parts.length >= 5 && !maxEnchanted)
+                    Lock.LOGGER.warn("Unknown enchant option \"{}\" in loot table lock rule {}, only \"max\" exists", parts[4], entry);
+                rules.add(new LootTableRule(pattern, chance, customLocks, customTotal, maxEnchanted));
             } catch (Exception e) {
                 Lock.LOGGER.warn("解析战利品表规则失败: {} - {}", entry, e.getMessage());
             }
@@ -195,8 +207,23 @@ public final class LocksConfig {
         if (rule.hasCustomLocks()) {
             ItemStack stack = new ItemStack(
                     rule.weightedLocks.ceilingEntry(rng.nextInt(rule.weightTotal) + 1).getValue());
+            if (rule.maxEnchanted)
+                return enchantFully(stack);
             return canEnchant(rng) ? EnchantmentHelper.enchantItem(rng, stack, 5 + rng.nextInt(30), false) : stack;
         }
-        return getRandomLock(rng);
+        ItemStack stack = getRandomLock(rng);
+        return rule.maxEnchanted ? enchantFully(stack) : stack;
+    }
+
+    /** Every enchantment that fits the lock at its highest level, without curses and ones that clash with each other. */
+    private static ItemStack enchantFully(ItemStack lock) {
+        Map<Enchantment, Integer> enchantments = new HashMap<>();
+        for (Enchantment e : BuiltInRegistries.ENCHANTMENT) {
+            if (!e.isCurse() && e.canEnchant(lock)
+                    && EnchantmentHelper.isEnchantmentCompatible(enchantments.keySet(), e))
+                enchantments.put(e, e.getMaxLevel());
+        }
+        EnchantmentHelper.setEnchantments(enchantments, lock);
+        return lock;
     }
 }
