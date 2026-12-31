@@ -1,7 +1,10 @@
 package com.max.lock.common.network;
 
+import com.max.lock.client.network.ClientNetworkHandler;
 import com.max.lock.common.Lock;
 import dev.architectury.networking.NetworkManager;
+import dev.architectury.utils.Env;
+import dev.architectury.utils.EnvExecutor;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -25,13 +28,9 @@ public final class LockNetwork {
 
     public static void register() {
 
-        NetworkManager.registerReceiver(NetworkManager.Side.S2C, ADD_LOCKABLE, AddLockablePacket::handle);
-        NetworkManager.registerReceiver(NetworkManager.Side.S2C, ADD_LOCKABLE_CHUNK, AddLockableToChunkPacket::handle);
-        NetworkManager.registerReceiver(NetworkManager.Side.S2C, REMOVE_LOCKABLE, RemoveLockablePacket::handle);
-        NetworkManager.registerReceiver(NetworkManager.Side.S2C, UPDATE_LOCKABLE, UpdateLockablePacket::handle);
-        NetworkManager.registerReceiver(NetworkManager.Side.S2C, TRY_PIN_RESULT, TryPinResultPacket::handle);
-
         NetworkManager.registerReceiver(NetworkManager.Side.C2S, TRY_PIN, TryPinPacket::handle);
+        // the handlers for server -> client packets use client classes, so a dedicated server must never load them
+        EnvExecutor.runInEnv(Env.CLIENT, () -> () -> ClientNetworkHandler.registerReceivers());
     }
 
     

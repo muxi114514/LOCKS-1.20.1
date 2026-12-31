@@ -8,7 +8,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentCategory;
 
 
 
@@ -44,7 +43,7 @@ public final class LockEnchantments {
         private final int maxLevel;
 
         protected LockEnchantment(Rarity rarity, int maxLevel) {
-            super(rarity, EnchantmentCategory.WEAPON, NONE);
+            super(rarity, LockEnchantmentCategory.lock(), NONE);
             this.maxLevel = maxLevel;
         }
 

@@ -2,6 +2,7 @@ package com.max.lock.common.capability.forge;
 
 import com.max.lock.common.Lock;
 import com.max.lock.common.capability.*;
+import net.minecraft.nbt.IntTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -60,13 +61,15 @@ public class LockCapabilityAccessImpl {
     public static void attachToWorld(AttachCapabilitiesEvent<Level> event) {
         Level world = event.getObject();
         LockableHandler handler = new LockableHandler(world);
-        event.addCapability(HANDLER_ID, new SimpleCapProvider<>(LOCKABLE_HANDLER, handler));
+        event.addCapability(HANDLER_ID, new SerializableCapProvider<>(LOCKABLE_HANDLER, handler,
+                () -> IntTag.valueOf(handler.getCurrentId()), nbt -> handler.setCurrentId(nbt.getAsInt())));
     }
 
     public static void attachToChunk(AttachCapabilitiesEvent<LevelChunk> event) {
         LevelChunk chunk = event.getObject();
         LockableStorage storage = new LockableStorage(chunk);
-        event.addCapability(STORAGE_ID, new SimpleCapProvider<>(LOCKABLE_STORAGE, storage));
+        event.addCapability(STORAGE_ID, new SerializableCapProvider<>(LOCKABLE_STORAGE, storage,
+                storage::serializeNBT, storage::deserializeNBT));
     }
 
     public static void attachToEntity(AttachCapabilitiesEvent<Entity> event) {
